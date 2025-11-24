@@ -42,11 +42,11 @@ const usuarioSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
-  role: {
-    type: String,
-    enum: ['vendedor', 'admin'], // ⚠️ CAMBIO: Consistente con el resto del sistema
-    default: 'vendedor'
-  },
+  rol: {
+  type: String,
+  enum: ['vendedor', 'admin'],
+  default: 'vendedor'
+},
   activo: {
     type: Boolean,
     default: true
@@ -102,7 +102,7 @@ usuarioSchema.methods.compararPassword = async function(passwordIngresado) {
  * if (usuario.esAdmin()) { // Lógica de admin }
  */
 usuarioSchema.methods.esAdmin = function() {
-  return this.role === 'admin';
+  return this.rol === 'admin';
 };
 
 /**
@@ -122,6 +122,6 @@ usuarioSchema.methods.toJSON = function() {
 // ===================================
 usuarioSchema.index({ email: 1 }); // Búsqueda rápida por email
 usuarioSchema.index({ activo: 1 }); // Filtrar usuarios activos
-usuarioSchema.index({ role: 1 }); // Filtrar por rol
+usuarioSchema.index({ rol: 1 });
 
 module.exports = mongoose.model('Usuario', usuarioSchema);

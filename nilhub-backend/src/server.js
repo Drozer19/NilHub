@@ -207,7 +207,7 @@ app.get('/', (req, res) => {
       upload: '/api/upload',
       health: '/api/health'
     },
-    documentation: 'https://github.com/tu-usuario/nilhub-api',
+    documentation: 'https://github.com/SDFRPE/nilhub',
     timestamp: new Date().toISOString()
   });
 });

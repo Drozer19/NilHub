@@ -110,13 +110,15 @@ export default function ProductoDetallePage() {
         setProducto(productoResponse.data);
 
         // 3. Cargar productos relacionados
-        const productosResponse = await api.tiendas.getProductos(tiendaSlug, {
-          categoria: productoResponse.data.categoria
-        });
+        // ✅ CORRECCIÓN 1: Pasar categoría como segundo parámetro directo
+        const productosResponse = await api.tiendas.getProductos(
+          tiendaSlug,
+          productoResponse.data.categoria
+        );
         
         if (productosResponse.success) {
-          // Filtrar: misma categoría, diferente ID, solo activos
-          const relacionados = productosResponse.data
+          // ✅ CORRECCIÓN 2: Acceder a .productos dentro de data
+          const relacionados = productosResponse.data.productos
             .filter(p => p._id !== productoId && p.activo)
             .slice(0, 3); // Máximo 3 relacionados
           

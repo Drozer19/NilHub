@@ -121,13 +121,13 @@ const esAdmin = (req, res, next) => {
   }
 
   // Verificar si el usuario es admin
-  if (req.usuario.role !== 'admin') {
-    console.warn(`⚠️ Usuario ${req.usuario.email} intentó acceder a ruta de admin`);
-    return res.status(403).json({
-      success: false,
-      error: 'Acceso denegado. Solo administradores.'
-    });
-  }
+  if (req.usuario.rol !== 'admin') {  // ← CAMBIO: role → rol
+  console.warn(`⚠️ Usuario ${req.usuario.email} intentó acceder a ruta de admin`);
+  return res.status(403).json({
+    success: false,
+    error: 'Acceso denegado. Solo administradores.'
+  });
+}
 
   // ✅ Usuario es admin - continuar
   next();

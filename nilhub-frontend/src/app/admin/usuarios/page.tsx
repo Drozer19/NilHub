@@ -98,15 +98,16 @@ export default function UsuariosPage() {
         limit: 20
       });
       
+      // ✅ Acceso directo a las propiedades de PaginatedResponse
       if (response.success) {
-        // ✅ CORRECCIÓN: Acceder a response.data.data
-        const responseData = response.data as any;
-        setUsuarios(responseData.data);
-        setTotal(responseData.total);
-        setTotalPages(responseData.pages);
+        setUsuarios(response.data);
+        setTotal(response.total);
+        setTotalPages(response.pages);
       }
     } catch (err: any) {
-      setError(err.message);
+      console.error('❌ Error al cargar usuarios:', err);
+      setError(err.message || 'Error al cargar usuarios');
+      setUsuarios([]);
     } finally {
       setLoading(false);
     }

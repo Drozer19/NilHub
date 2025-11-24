@@ -45,16 +45,10 @@ import {
   Package
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import api from '@/lib/api';
+import api, { Tienda } from '@/lib/api';
 
-interface Tienda {
-  _id: string;
-  nombre: string;
-  slug: string;
-  descripcion: string;
-  activa: boolean;
-  whatsapp: string;
-  createdAt: string;
+// ✅ Interfaz con Omit
+interface TiendaConStats extends Omit<Tienda, 'usuario_id'> {
   usuario_id: {
     _id: string;
     nombre: string;
@@ -66,7 +60,7 @@ interface Tienda {
 
 export default function TiendasPage() {
   // Estados
-  const [tiendas, setTiendas] = useState<Tienda[]>([]);
+  const [tiendas, setTiendas] = useState<TiendaConStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -81,7 +75,7 @@ export default function TiendasPage() {
   const [total, setTotal] = useState(0);
   
   // Diálogos
-  const [tiendaAEliminar, setTiendaAEliminar] = useState<Tienda | null>(null);
+  const [tiendaAEliminar, setTiendaAEliminar] = useState<TiendaConStats | null>(null);
 
   // Cargar tiendas
   useEffect(() => {
@@ -101,14 +95,15 @@ export default function TiendasPage() {
       });
       
       if (response.success) {
-        // ✅ CORRECCIÓN: Acceder a response.data.data
-        const responseData = response.data as any;
-        setTiendas(responseData.data);
-        setTotal(responseData.total);
-        setTotalPages(responseData.pages);
+        // ✅ Usar unknown como paso intermedio
+        setTiendas(response.data as unknown as TiendaConStats[]);
+        setTotal(response.total);
+        setTotalPages(response.pages);
       }
     } catch (err: any) {
-      setError(err.message);
+      console.error('❌ Error al cargar tiendas:', err);
+      setError(err.message || 'Error al cargar tiendas');
+      setTiendas([]);
     } finally {
       setLoading(false);
     }
@@ -119,7 +114,7 @@ export default function TiendasPage() {
     cargarTiendas();
   };
 
-  const handleToggleActiva = async (tienda: Tienda) => {
+  const handleToggleActiva = async (tienda: TiendaConStats) => {
     try {
       const response = await api.admin.toggleTienda(tienda._id);
       if (response.success) {
@@ -258,10 +253,10 @@ export default function TiendasPage() {
                         <TableCell>
                           <div className="flex flex-col">
                             <span className="font-medium text-sm">
-                              {tienda.usuario_id?.nombre}
+                              {tienda.usuario_id?.nombre || 'N/A'}
                             </span>
                             <span className="text-xs text-slate-500">
-                              {tienda.usuario_id?.email}
+                              {tienda.usuario_id?.email || 'N/A'}
                             </span>
                           </div>
                         </TableCell>

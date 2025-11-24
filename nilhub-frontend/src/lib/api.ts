@@ -82,6 +82,20 @@ export interface Usuario {
   updatedAt: string;
 }
 
+/**
+ * Respuesta paginada del backend
+ */
+export interface PaginatedResponse<T> {
+  success: boolean;
+  data: T[];
+  count: number;
+  total: number;
+  page: number;
+  pages: number;
+  error?: string;
+  message?: string;
+}
+
 export interface Tienda {
   _id: string;
   usuario_id: string;
@@ -643,7 +657,7 @@ export const upload = {
 };
 
 // ===================================
-// API: ADMIN (agregar/reemplazar en api.ts)
+// API: ADMIN
 // ===================================
 
 export const admin = {
@@ -673,19 +687,14 @@ export const admin = {
 
   /**
    * Obtener todos los usuarios con filtros (requiere rol admin)
+   * ✅ CORRECCIÓN: Usa PaginatedResponse en lugar de ApiResponse anidado
    */
   getUsuarios: async (params?: {
     rol?: string;
     buscar?: string;
     page?: number;
     limit?: number;
-  }): Promise<ApiResponse<{
-    data: Usuario[];
-    count: number;
-    total: number;
-    page: number;
-    pages: number;
-  }>> => {
+  }): Promise<PaginatedResponse<Usuario>> => {
     try {
       const queryParams = new URLSearchParams();
       if (params?.rol) queryParams.append('rol', params.rol);
@@ -754,19 +763,14 @@ export const admin = {
 
   /**
    * Obtener todas las tiendas con filtros (requiere rol admin)
+   * ✅ CORRECCIÓN: Usa PaginatedResponse en lugar de ApiResponse anidado
    */
   getTiendas: async (params?: {
     activa?: string;
     buscar?: string;
     page?: number;
     limit?: number;
-  }): Promise<ApiResponse<{
-    data: Tienda[];
-    count: number;
-    total: number;
-    page: number;
-    pages: number;
-  }>> => {
+  }): Promise<PaginatedResponse<Tienda>> => {
     try {
       const queryParams = new URLSearchParams();
       if (params?.activa) queryParams.append('activa', params.activa);
@@ -797,7 +801,7 @@ export const admin = {
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(error.response?.data?.error || 'Error al cambiar estado de tienda');
+        throw new Error(error.response?.data?.error || 'Error al cambiar estado de la tienda');
       }
       throw new Error('Error de conexión');
     }
@@ -820,6 +824,7 @@ export const admin = {
 
   /**
    * Obtener todos los productos con filtros (requiere rol admin)
+   * ✅ CORRECCIÓN: Usa PaginatedResponse
    */
   getProductos: async (params?: {
     activo?: string;
@@ -827,13 +832,7 @@ export const admin = {
     buscar?: string;
     page?: number;
     limit?: number;
-  }): Promise<ApiResponse<{
-    data: Producto[];
-    count: number;
-    total: number;
-    page: number;
-    pages: number;
-  }>> => {
+  }): Promise<PaginatedResponse<Producto>> => {
     try {
       const queryParams = new URLSearchParams();
       if (params?.activo) queryParams.append('activo', params.activo);

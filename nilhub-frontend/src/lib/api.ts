@@ -11,16 +11,8 @@ import axios, { AxiosError } from "axios";
 // CONFIGURACIÓN
 // ===================================
 
-/**
- * Base URL de la API desde variables de entorno
- * @constant
- */
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
-/**
- * Cliente de Axios configurado con base URL e interceptores
- * @constant
- */
 const apiClient = axios.create({
   baseURL: API_URL,
   headers: {
@@ -32,10 +24,6 @@ const apiClient = axios.create({
 // INTERCEPTORES
 // ===================================
 
-/**
- * Interceptor de peticiones
- * Agrega el token JWT automáticamente si existe
- */
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -50,10 +38,6 @@ apiClient.interceptors.request.use(
   }
 );
 
-/**
- * Interceptor de respuestas
- * Maneja errores globalmente
- */
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
@@ -82,9 +66,6 @@ export interface Usuario {
   updatedAt: string;
 }
 
-/**
- * Respuesta paginada del backend
- */
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T[];
@@ -145,40 +126,86 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
+// PEDIDOS
+export interface Pedido {
+  _id: string;
+  tienda_id: string;
+  cliente: {
+    nombre: string;
+    email: string;
+    telefono: string;
+    direccion: {
+      calle: string;
+      distrito: string;
+      ciudad: string;
+      referencia?: string;
+    };
+  };
+  productos: PedidoProducto[];
+  subtotal: number;
+  descuento: number;
+  total: number;
+  metodo_pago: 'yape_qr' | 'plin_qr' | 'mercadopago';
+  estado_pago: 'pendiente' | 'verificando' | 'pagado' | 'rechazado';
+  estado_pedido: 'nuevo' | 'confirmado' | 'preparando' | 'enviado' | 'entregado' | 'cancelado';
+  comprobante_pago_url?: string;
+  comprobante_cloudinary_id?: string;
+  mercadopago_payment_id?: string;
+  mercadopago_preference_id?: string;
+  notas?: string;
+  historial_estados: HistorialEstado[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PedidoProducto {
+  producto_id: string;
+  nombre: string;
+  imagen: string;
+  precio_unitario: number;
+  cantidad: number;
+  subtotal: number;
+}
+
+export interface HistorialEstado {
+  estado_anterior: string;
+  estado_nuevo: string;
+  fecha: string;
+  comentario?: string;
+}
+
+export interface DatosCliente {
+  nombre: string;
+  email: string;
+  telefono: string;
+  direccion: {
+    calle: string;
+    distrito: string;
+    ciudad: string;
+    referencia?: string;
+  };
+}
+
 // ===================================
 // API: AUTENTICACIÓN
 // ===================================
 
 export const auth = {
-  /**
-   * Iniciar sesión
-   */
   login: async (
     email: string,
     password: string
-  ): Promise<
-    ApiResponse<{
-      token: string;
-      usuario: Usuario;
-      tienda?: Tienda;
-    }>
-  > => {
+  ): Promise<ApiResponse<{ token: string; usuario: Usuario; tienda?: Tienda }>> => {
     try {
       const response = await apiClient.post("/auth/login", { email, password });
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al iniciar sesión"
-        );
+        throw new Error(error.response?.data?.error || "Error al iniciar sesión");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Registrar nuevo usuario
-   */
   registro: async (datos: {
     nombre: string;
     email: string;
@@ -187,13 +214,7 @@ export const auth = {
     whatsapp: string;
     instagram?: string;
     facebook?: string;
-  }): Promise<
-    ApiResponse<{
-      token: string;
-      usuario: Usuario;
-      tienda: Tienda;
-    }>
-  > => {
+  }): Promise<ApiResponse<{ token: string; usuario: Usuario; tienda: Tienda }>> => {
     try {
       const response = await apiClient.post("/auth/registro", datos);
       return response.data;
@@ -205,63 +226,33 @@ export const auth = {
     }
   },
 
-  /**
-   * Obtener usuario actual
-   */
-  me: async (): Promise<
-    ApiResponse<{
-      usuario: Usuario;
-      tienda?: Tienda;
-    }>
-  > => {
+  me: async (): Promise<ApiResponse<{ usuario: Usuario; tienda?: Tienda }>> => {
     try {
       const response = await apiClient.get("/auth/me");
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al obtener usuario"
-        );
+        throw new Error(error.response?.data?.error || "Error al obtener usuario");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Solicitar código de recuperación
-   */
-  forgotPassword: async (
-    email: string,
-    metodo: "email" | "whatsapp"
-  ): Promise<ApiResponse<{ message: string }>> => {
+  forgotPassword: async (email: string, metodo: "email" | "whatsapp"): Promise<ApiResponse<{ message: string }>> => {
     try {
-      const response = await apiClient.post("/auth/forgot-password", {
-        email,
-        metodo,
-      });
+      const response = await apiClient.post("/auth/forgot-password", { email, metodo });
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al solicitar código"
-        );
+        throw new Error(error.response?.data?.error || "Error al solicitar código");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Verificar código de recuperación
-   */
-  verifyResetCode: async (
-    email: string,
-    code: string
-  ): Promise<ApiResponse<{ message: string }>> => {
+  verifyResetCode: async (email: string, code: string): Promise<ApiResponse<{ message: string }>> => {
     try {
-      const response = await apiClient.post("/auth/verify-reset-code", {
-        email,
-        code,
-      });
+      const response = await apiClient.post("/auth/verify-reset-code", { email, code });
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
@@ -271,26 +262,13 @@ export const auth = {
     }
   },
 
-  /**
-   * Cambiar contraseña con código
-   */
-  resetPassword: async (
-    email: string,
-    code: string,
-    nuevaPassword: string
-  ): Promise<ApiResponse<{ message: string }>> => {
+  resetPassword: async (email: string, code: string, nuevaPassword: string): Promise<ApiResponse<{ message: string }>> => {
     try {
-      const response = await apiClient.post("/auth/reset-password", {
-        email,
-        code,
-        nuevaPassword,
-      });
+      const response = await apiClient.post("/auth/reset-password", { email, code, nuevaPassword });
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al cambiar contraseña"
-        );
+        throw new Error(error.response?.data?.error || "Error al cambiar contraseña");
       }
       throw new Error("Error de conexión");
     }
@@ -302,151 +280,94 @@ export const auth = {
 // ===================================
 
 export const productos = {
-  /**
-   * Obtener mis productos (requiere auth)
-   */
   getMisProductos: async (): Promise<ApiResponse<Producto[]>> => {
     try {
       const response = await apiClient.get("/productos/mis-productos");
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al obtener productos"
-        );
+        throw new Error(error.response?.data?.error || "Error al obtener productos");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Obtener productos de una tienda (público)
-   */
-  getByTienda: async (
-    slug: string,
-    categoria?: string,
-    buscar?: string
-  ): Promise<ApiResponse<Producto[]>> => {
+  getByTienda: async (slug: string, categoria?: string, buscar?: string): Promise<ApiResponse<Producto[]>> => {
     try {
       const params = new URLSearchParams();
       if (categoria) params.append("categoria", categoria);
       if (buscar) params.append("buscar", buscar);
-
-      const response = await apiClient.get(
-        `/productos/tienda/${slug}?${params.toString()}`
-      );
+      const response = await apiClient.get(`/productos/tienda/${slug}?${params.toString()}`);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al obtener productos"
-        );
+        throw new Error(error.response?.data?.error || "Error al obtener productos");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Obtener un producto por ID (público)
-   */
   getById: async (id: string): Promise<ApiResponse<Producto>> => {
     try {
       const response = await apiClient.get(`/productos/${id}`);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Producto no encontrado"
-        );
+        throw new Error(error.response?.data?.error || "Producto no encontrado");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Crear producto (requiere auth)
-   */
   create: async (datos: Partial<Producto>): Promise<ApiResponse<Producto>> => {
     try {
       const response = await apiClient.post("/productos", datos);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al crear producto"
-        );
+        throw new Error(error.response?.data?.error || "Error al crear producto");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Actualizar producto (requiere auth)
-   */
-  update: async (
-    id: string,
-    datos: Partial<Producto>
-  ): Promise<ApiResponse<Producto>> => {
+  update: async (id: string, datos: Partial<Producto>): Promise<ApiResponse<Producto>> => {
     try {
       const response = await apiClient.put(`/productos/${id}`, datos);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al actualizar producto"
-        );
+        throw new Error(error.response?.data?.error || "Error al actualizar producto");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Eliminar producto (requiere auth)
-   */
   delete: async (id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.delete(`/productos/${id}`);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al eliminar producto"
-        );
+        throw new Error(error.response?.data?.error || "Error al eliminar producto");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Actualizar stock manualmente (requiere auth)
-   */
-  updateStock: async (
-    id: string,
-    stock: number,
-    hay_stock: boolean
-  ): Promise<ApiResponse<Producto>> => {
+  updateStock: async (id: string, stock: number, hay_stock: boolean): Promise<ApiResponse<Producto>> => {
     try {
-      const response = await apiClient.patch(`/productos/${id}/stock`, {
-        stock,
-        hay_stock,
-      });
+      const response = await apiClient.patch(`/productos/${id}/stock`, { stock, hay_stock });
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al actualizar stock"
-        );
+        throw new Error(error.response?.data?.error || "Error al actualizar stock");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Registrar click en WhatsApp (público)
-   */
-  clickWhatsApp: async (
-    id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
+  clickWhatsApp: async (id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.post(`/productos/${id}/click-whatsapp`);
       return response.data;
@@ -462,9 +383,6 @@ export const productos = {
 // ===================================
 
 export const tiendas = {
-  /**
-   * Obtener tienda por slug (público)
-   */
   getBySlug: async (slug: string): Promise<ApiResponse<Tienda>> => {
     try {
       const response = await apiClient.get(`/tiendas/${slug}`);
@@ -477,88 +395,51 @@ export const tiendas = {
     }
   },
 
-  /**
-   * Obtener productos de una tienda por slug (público)
-   * ⭐ FUNCIÓN NUEVA - Necesaria para el catálogo
-   */
-  getProductos: async (
-    slug: string,
-    categoria?: string,
-    buscar?: string
-  ): Promise<
-    ApiResponse<{
-      tienda: Tienda;
-      productos: Producto[];
-      total: number;
-    }>
-  > => {
+  getProductos: async (slug: string, categoria?: string, buscar?: string): Promise<ApiResponse<{ tienda: Tienda; productos: Producto[]; total: number }>> => {
     try {
       const params = new URLSearchParams();
       if (categoria) params.append("categoria", categoria);
       if (buscar) params.append("buscar", buscar);
-
       const queryString = params.toString();
-      const url = queryString
-        ? `/tiendas/${slug}/productos?${queryString}`
-        : `/tiendas/${slug}/productos`;
-
+      const url = queryString ? `/tiendas/${slug}/productos?${queryString}` : `/tiendas/${slug}/productos`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al obtener productos"
-        );
+        throw new Error(error.response?.data?.error || "Error al obtener productos");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Obtener mi tienda (requiere auth)
-   */
   getMiTienda: async (): Promise<ApiResponse<Tienda>> => {
     try {
       const response = await apiClient.get("/tiendas/mi-tienda");
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al obtener tienda"
-        );
+        throw new Error(error.response?.data?.error || "Error al obtener tienda");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Actualizar mi tienda (requiere auth)
-   */
-  update: async (
-    idOrData: string | Partial<Tienda>,
-    datos?: Partial<Tienda>
-  ): Promise<ApiResponse<Tienda>> => {
+  update: async (idOrData: string | Partial<Tienda>, datos?: Partial<Tienda>): Promise<ApiResponse<Tienda>> => {
     try {
       let url: string;
       let payload: Partial<Tienda>;
-
-      // Si el primer parámetro es un string, es un ID
       if (typeof idOrData === "string") {
         url = `/tiendas/${idOrData}`;
         payload = datos!;
       } else {
-        // Si no, es un objeto con los datos y se usa /mi-tienda
         url = "/tiendas/mi-tienda";
         payload = idOrData;
       }
-
       const response = await apiClient.put(url, payload);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al actualizar tienda"
-        );
+        throw new Error(error.response?.data?.error || "Error al actualizar tienda");
       }
       throw new Error("Error de conexión");
     }
@@ -570,27 +451,13 @@ export const tiendas = {
 // ===================================
 
 export const upload = {
-  /**
-   * Subir una imagen (requiere auth)
-   */
-  imagen: async (
-    file: File
-  ): Promise<
-    ApiResponse<{
-      url: string;
-      cloudinary_id: string;
-    }>
-  > => {
+  imagen: async (file: File): Promise<ApiResponse<{ url: string; cloudinary_id: string }>> => {
     try {
       const formData = new FormData();
       formData.append("imagen", file);
-
       const response = await apiClient.post("/upload/imagen", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+        headers: { "Content-Type": "multipart/form-data" },
       });
-
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
@@ -600,58 +467,151 @@ export const upload = {
     }
   },
 
-  /**
-   * Subir múltiples imágenes (requiere auth)
-   */
-  imagenes: async (
-    files: File[]
-  ): Promise<
-    ApiResponse<
-      Array<{
-        url: string;
-        cloudinary_id: string;
-      }>
-    >
-  > => {
+  imagenes: async (files: File[]): Promise<ApiResponse<Array<{ url: string; cloudinary_id: string }>>> => {
     try {
       const formData = new FormData();
-      files.forEach((file) => {
-        formData.append("imagenes", file);
-      });
-
+      files.forEach((file) => formData.append("imagenes", file));
       const response = await apiClient.post("/upload/imagenes", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+        headers: { "Content-Type": "multipart/form-data" },
       });
-
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al subir imágenes"
-        );
+        throw new Error(error.response?.data?.error || "Error al subir imágenes");
       }
       throw new Error("Error de conexión");
     }
   },
 
-  /**
-   * Eliminar imagen (requiere auth)
-   */
-  delete: async (
-    cloudinary_id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
+  delete: async (cloudinary_id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.delete(`/upload/${cloudinary_id}`);
       return response.data;
     } catch (error) {
       if (error instanceof AxiosError) {
-        throw new Error(
-          error.response?.data?.error || "Error al eliminar imagen"
-        );
+        throw new Error(error.response?.data?.error || "Error al eliminar imagen");
       }
       throw new Error("Error de conexión");
+    }
+  },
+};
+
+// ===================================
+// API: PEDIDOS
+// ===================================
+
+export const pedidos = {
+  crear: async (data: {
+    tienda_id: string;
+    cliente: DatosCliente;
+    productos: Array<{ producto_id: string; cantidad: number }>;
+    metodo_pago: 'yape_qr' | 'plin_qr' | 'mercadopago';
+    notas?: string;
+  }): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.post('/pedidos', data);
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al crear pedido');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  getById: async (id: string): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.get(`/pedidos/${id}`);
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Pedido no encontrado');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  subirComprobante: async (pedidoId: string, comprobante_url: string, comprobante_cloudinary_id: string): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.post(`/pedidos/${pedidoId}/subir-comprobante`, { comprobante_url, comprobante_cloudinary_id });
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al subir comprobante');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  getMisPedidos: async (params?: {
+    estado_pedido?: string;
+    estado_pago?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Pedido>> => {
+    try {
+      const response = await apiClient.get('/pedidos/tienda/mis-pedidos', { params });
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al obtener pedidos');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  getEstadisticas: async (): Promise<ApiResponse<{
+    total: number;
+    nuevos: number;
+    confirmados: number;
+    pagados: number;
+    pendientesPago: number;
+    ventas_totales: number;
+  }>> => {
+    try {
+      const response = await apiClient.get('/pedidos/tienda/estadisticas');
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al obtener estadísticas');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  confirmarPago: async (pedidoId: string): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.put(`/pedidos/${pedidoId}/confirmar-pago`);
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al confirmar pago');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  rechazarPago: async (pedidoId: string, motivo?: string): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.put(`/pedidos/${pedidoId}/rechazar-pago`, { motivo });
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al rechazar pago');
+      }
+      throw new Error('Error de conexión');
+    }
+  },
+
+  actualizarEstado: async (pedidoId: string, estado: string, comentario?: string): Promise<ApiResponse<Pedido>> => {
+    try {
+      const response = await apiClient.put(`/pedidos/${pedidoId}/estado`, { estado, comentario });
+      return response.data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        throw new Error(error.response?.data?.error || 'Error al actualizar estado');
+      }
+      throw new Error('Error de conexión');
     }
   },
 };
@@ -661,9 +621,6 @@ export const upload = {
 // ===================================
 
 export const admin = {
-  /**
-   * Obtener estadísticas globales (requiere rol admin)
-   */
   getStats: async (): Promise<ApiResponse<{
     usuarios: number;
     vendedores: number;
@@ -685,10 +642,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Obtener todos los usuarios con filtros (requiere rol admin)
-   * ✅ CORRECCIÓN: Usa PaginatedResponse en lugar de ApiResponse anidado
-   */
   getUsuarios: async (params?: {
     rol?: string;
     buscar?: string;
@@ -701,11 +654,7 @@ export const admin = {
       if (params?.buscar) queryParams.append('buscar', params.buscar);
       if (params?.page) queryParams.append('page', params.page.toString());
       if (params?.limit) queryParams.append('limit', params.limit.toString());
-      
-      const url = queryParams.toString() 
-        ? `/admin/usuarios?${queryParams.toString()}`
-        : '/admin/usuarios';
-      
+      const url = queryParams.toString() ? `/admin/usuarios?${queryParams.toString()}` : '/admin/usuarios';
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -716,9 +665,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Activar/Desactivar usuario (requiere rol admin)
-   */
   toggleUsuario: async (id: string): Promise<ApiResponse<Usuario>> => {
     try {
       const response = await apiClient.put(`/admin/usuarios/${id}/toggle`);
@@ -731,9 +677,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Eliminar usuario (requiere rol admin)
-   */
   deleteUsuario: async (id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.delete(`/admin/usuarios/${id}`);
@@ -746,9 +689,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Cambiar rol de usuario (requiere rol admin)
-   */
   cambiarRol: async (id: string, rol: 'vendedor' | 'admin'): Promise<ApiResponse<Usuario>> => {
     try {
       const response = await apiClient.put(`/admin/usuarios/${id}/rol`, { rol });
@@ -761,10 +701,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Obtener todas las tiendas con filtros (requiere rol admin)
-   * ✅ CORRECCIÓN: Usa PaginatedResponse en lugar de ApiResponse anidado
-   */
   getTiendas: async (params?: {
     activa?: string;
     buscar?: string;
@@ -777,11 +713,7 @@ export const admin = {
       if (params?.buscar) queryParams.append('buscar', params.buscar);
       if (params?.page) queryParams.append('page', params.page.toString());
       if (params?.limit) queryParams.append('limit', params.limit.toString());
-      
-      const url = queryParams.toString() 
-        ? `/admin/tiendas?${queryParams.toString()}`
-        : '/admin/tiendas';
-      
+      const url = queryParams.toString() ? `/admin/tiendas?${queryParams.toString()}` : '/admin/tiendas';
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -792,9 +724,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Activar/Desactivar tienda (requiere rol admin)
-   */
   toggleTienda: async (id: string): Promise<ApiResponse<Tienda>> => {
     try {
       const response = await apiClient.put(`/admin/tiendas/${id}/toggle`);
@@ -807,9 +736,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Eliminar tienda (requiere rol admin)
-   */
   deleteTienda: async (id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.delete(`/admin/tiendas/${id}`);
@@ -822,10 +748,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Obtener todos los productos con filtros (requiere rol admin)
-   * ✅ CORRECCIÓN: Usa PaginatedResponse
-   */
   getProductos: async (params?: {
     activo?: string;
     categoria?: string;
@@ -840,11 +762,7 @@ export const admin = {
       if (params?.buscar) queryParams.append('buscar', params.buscar);
       if (params?.page) queryParams.append('page', params.page.toString());
       if (params?.limit) queryParams.append('limit', params.limit.toString());
-      
-      const url = queryParams.toString() 
-        ? `/admin/productos?${queryParams.toString()}`
-        : '/admin/productos';
-      
+      const url = queryParams.toString() ? `/admin/productos?${queryParams.toString()}` : '/admin/productos';
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -855,9 +773,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Activar/Desactivar producto (requiere rol admin)
-   */
   toggleProducto: async (id: string): Promise<ApiResponse<Producto>> => {
     try {
       const response = await apiClient.put(`/admin/productos/${id}/toggle`);
@@ -870,9 +785,6 @@ export const admin = {
     }
   },
 
-  /**
-   * Eliminar producto (requiere rol admin)
-   */
   deleteProducto: async (id: string): Promise<ApiResponse<{ message: string }>> => {
     try {
       const response = await apiClient.delete(`/admin/productos/${id}`);
@@ -895,6 +807,7 @@ const api = {
   productos,
   tiendas,
   upload,
+  pedidos,
   admin,
 };
 

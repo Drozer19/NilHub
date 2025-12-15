@@ -379,3 +379,198 @@ module.exports = {
   enviarConfirmacionCambio,
   cerrarTransporter
 };
+
+/**
+ * @description Envía email de confirmación de pedido al cliente
+ * 
+ * @async
+ * @param {Object} pedido - Pedido creado
+ * @param {Object} tienda - Tienda del pedido
+ * @returns {Promise<Object>} Resultado del envío
+ */
+const enviarEmailPedido = async (pedido, tienda) => {
+  try {
+    if (!pedido || !tienda) {
+      throw new Error('Faltan datos del pedido o tienda');
+    }
+
+    const mailOptions = {
+      from: `"NilHub - ${tienda.nombre}" <${process.env.GMAIL_USER}>`,
+      to: pedido.cliente.email,
+      subject: `✅ Pedido confirmado #${pedido._id.toString().slice(-6).toUpperCase()}`,
+      html: generarHTMLPedido(pedido, tienda),
+      priority: 'high'
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Email de pedido enviado a ${pedido.cliente.email} (ID: ${info.messageId})`);
+    
+    return { success: true, messageId: info.messageId };
+
+  } catch (error) {
+    console.error('❌ Error al enviar email de pedido:', error.message);
+    throw new Error('Error al enviar email de pedido: ' + error.message);
+  }
+};
+
+/**
+ * @description Genera HTML del email de pedido
+ * @private
+ */
+const generarHTMLPedido = (pedido, tienda) => {
+  const productosHTML = pedido.productos.map(item => `
+    <tr>
+      <td style="padding: 15px; border-bottom: 1px solid #e5e7eb;">
+        <div style="font-weight: 600; color: #1f2937; margin-bottom: 4px;">${item.nombre}</div>
+        <div style="color: #6b7280; font-size: 14px;">Cantidad: ${item.cantidad}</div>
+      </td>
+      <td style="padding: 15px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #1f2937;">
+        S/ ${item.subtotal.toFixed(2)}
+      </td>
+    </tr>
+  `).join('');
+
+  return `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Arial', sans-serif; background-color: #f3f4f6;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          
+          <!-- Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%); padding: 40px 30px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: bold;">
+                ✅ ¡Pedido Confirmado!
+              </h1>
+              <p style="margin: 10px 0 0 0; color: #ffffff; font-size: 16px; opacity: 0.9;">
+                ${tienda.nombre}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Contenido -->
+          <tr>
+            <td style="padding: 40px 30px;">
+              <p style="margin: 0 0 20px 0; color: #1f2937; font-size: 16px;">
+                Hola <strong>${pedido.cliente.nombre}</strong>,
+              </p>
+              
+              <p style="margin: 0 0 30px 0; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                Hemos recibido tu pedido correctamente. A continuación encontrarás los detalles:
+              </p>
+
+              <!-- Número de pedido -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 30px 0; background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%); border-radius: 12px; padding: 20px;">
+                <tr>
+                  <td style="color: #ffffff; text-align: center;">
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 5px;">Número de Pedido</div>
+                    <div style="font-size: 24px; font-weight: bold; letter-spacing: 2px;">#${pedido._id.toString().slice(-6).toUpperCase()}</div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Productos -->
+              <h3 style="margin: 0 0 15px 0; color: #1f2937; font-size: 18px; font-weight: 600;">📦 Productos</h3>
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 30px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+                ${productosHTML}
+                <tr>
+                  <td style="padding: 20px; background-color: #f9fafb; font-weight: 600; color: #1f2937; font-size: 18px;">
+                    TOTAL
+                  </td>
+                  <td style="padding: 20px; background-color: #f9fafb; text-align: right; font-weight: 700; color: #EC4899; font-size: 20px;">
+                    S/ ${pedido.total.toFixed(2)}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Método de pago -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 30px 0;">
+                <tr>
+                  <td>
+                    <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.5;">
+                      <strong>💳 Método de pago:</strong> ${pedido.metodo_pago === 'yape_qr' ? 'Yape QR' : pedido.metodo_pago === 'plin_qr' ? 'Plin QR' : 'Mercado Pago'}
+                    </p>
+                    ${pedido.metodo_pago !== 'mercadopago' ? `
+                    <p style="margin: 10px 0 0 0; color: #92400e; font-size: 14px; line-height: 1.5;">
+                      ⚠️ Recuerda subir tu comprobante de pago para que podamos procesar tu pedido.
+                    </p>
+                    ` : ''}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Dirección de envío -->
+              <h3 style="margin: 30px 0 15px 0; color: #1f2937; font-size: 18px; font-weight: 600;">📍 Dirección de Envío</h3>
+              <div style="padding: 20px; background-color: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
+                <p style="margin: 0 0 5px 0; color: #1f2937; font-weight: 600;">${pedido.cliente.direccion.calle}</p>
+                <p style="margin: 0; color: #6b7280;">${pedido.cliente.direccion.distrito}, ${pedido.cliente.direccion.ciudad}</p>
+                ${pedido.cliente.direccion.referencia ? `<p style="margin: 10px 0 0 0; color: #6b7280; font-size: 14px;"><em>Referencia: ${pedido.cliente.direccion.referencia}</em></p>` : ''}
+              </div>
+
+              <p style="margin: 30px 0 0 0; color: #6b7280; font-size: 14px; line-height: 1.6;">
+                Si tienes alguna duda, contáctanos por WhatsApp al <strong>${tienda.whatsapp}</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f9fafb; padding: 30px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="margin: 0 0 10px 0; color: #9ca3af; font-size: 13px;">
+                © ${new Date().getFullYear()} ${tienda.nombre} - Powered by NilHub
+              </p>
+              <p style="margin: 0; color: #9ca3af; font-size: 12px;">
+                Este es un email automático, por favor no responder.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+};
+
+/**
+ * @description Envía email de confirmación de pago
+ */
+const enviarEmailConfirmacionPago = async (pedido) => {
+  try {
+    const mailOptions = {
+      from: `"NilHub" <${process.env.GMAIL_USER}>`,
+      to: pedido.cliente.email,
+      subject: `💰 Pago confirmado - Pedido #${pedido._id.toString().slice(-6).toUpperCase()}`,
+      html: `
+<p>Hola ${pedido.cliente.nombre},</p>
+<p>¡Tu pago ha sido confirmado! Tu pedido #${pedido._id.toString().slice(-6).toUpperCase()} está siendo procesado.</p>
+<p>Te notificaremos cuando sea enviado.</p>
+      `
+    };
+
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+
+  } catch (error) {
+    console.error('Error al enviar confirmación:', error);
+    return { success: false };
+  }
+};
+
+// Actualizar el module.exports para incluir las nuevas funciones
+module.exports = {
+  enviarCodigoRecuperacion,
+  enviarConfirmacionCambio,
+  enviarEmailPedido,           // ← AGREGAR
+  enviarEmailConfirmacionPago, // ← AGREGAR
+  cerrarTransporter
+};

@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { CartProvider } from "@/contexts/CartContext";
+import { CartButton } from "@/components/carrito/CartButton";
+import { CartDrawer } from "@/components/carrito/CartDrawer";
 
-const inter = Inter({ subsets: ["latin"] });
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
-  title: "NilHub - Catálogos Digitales para Emprendedores",
-  description: "Crea tu catálogo digital de cosméticos en 5 minutos",
+  title: "NilHub - Catálogos Digitales",
+  description: "Crea tu catálogo digital profesional",
 };
 
 export default function RootLayout({
@@ -17,9 +28,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={inter.className}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
         <AuthProvider>
-          {children}
+          <CartProvider>
+            {children}
+            <CartButton />
+            <CartDrawer />
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

@@ -131,3 +131,82 @@ export interface AuthResponse {
   /** Tienda del usuario (si existe) */
   tienda?: Tienda;
 }
+
+// ===================================
+// PEDIDOS
+// ===================================
+
+export interface Pedido {
+  _id: string;
+  tienda_id: string;
+  cliente: {
+    nombre: string;
+    email: string;
+    telefono: string;
+    direccion: {
+      calle: string;
+      distrito: string;
+      ciudad: string;
+      referencia?: string;
+    };
+  };
+  productos: PedidoProducto[];
+  subtotal: number;
+  descuento: number;
+  total: number;
+  metodo_pago: 'yape_qr' | 'plin_qr' | 'mercadopago';
+  estado_pago: 'pendiente' | 'verificando' | 'pagado' | 'rechazado';
+  estado_pedido: 'nuevo' | 'confirmado' | 'preparando' | 'enviado' | 'entregado' | 'cancelado';
+  comprobante_pago_url?: string;
+  comprobante_cloudinary_id?: string;
+  mercadopago_payment_id?: string;
+  mercadopago_preference_id?: string;
+  notas?: string;
+  historial_estados: HistorialEstado[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PedidoProducto {
+  producto_id: string;
+  nombre: string;
+  imagen: string;
+  precio_unitario: number;
+  cantidad: number;
+  subtotal: number;
+}
+
+export interface HistorialEstado {
+  estado_anterior: string;
+  estado_nuevo: string;
+  fecha: string;
+  comentario?: string;
+}
+
+// ===================================
+// CARRITO
+// ===================================
+
+export interface CarritoItem {
+  producto: Producto;
+  cantidad: number;
+}
+
+export interface DatosCliente {
+  nombre: string;
+  email: string;
+  telefono: string;
+  direccion: {
+    calle: string;
+    distrito: string;
+    ciudad: string;
+    referencia?: string;
+  };
+}
+
+export interface ResumenPedido {
+  items: CarritoItem[];
+  subtotal: number;
+  descuento: number;
+  total: number;
+}

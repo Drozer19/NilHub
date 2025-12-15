@@ -1,26 +1,30 @@
-// src/app/[tienda]/page.tsx
 /**
  * @fileoverview Página de catálogo público de tienda
  * Muestra productos con filtros, búsqueda y acceso por WhatsApp
  * @module CatalogoPage
  */
 
-'use client';
+"use client";
 
-import { useState, useMemo, useEffect } from 'react';
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
-import TiendaHeader from '@/components/tienda/TiendaHeader';
-import SearchBar from '@/components/tienda/SearchBar';
-import CategoryFilter from '@/components/tienda/CategoryFilter';
-import ProductGrid from '@/components/productos/ProductGrid';
-import WhatsAppButton, { generarMensajeGeneral } from '@/components/common/WhatsAppButton';
-import { Producto, Tienda } from '@/types';
-import api from '@/lib/api';
-import { Store, AlertCircle, Sparkles } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { useState, useMemo, useEffect } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import TiendaHeader from "@/components/tienda/TiendaHeader";
+import SearchBar from "@/components/tienda/SearchBar";
+import CategoryFilter from "@/components/tienda/CategoryFilter";
+import ProductGrid from "@/components/productos/ProductGrid";
+import WhatsAppButton, {
+  generarMensajeGeneral,
+} from "@/components/common/WhatsAppButton";
+import { Producto, Tienda } from "@/types";
+import api from "@/lib/api";
+import { Store, AlertCircle, Sparkles } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useCart } from "@/contexts/CartContext";
 
 // ===================================
 // SKELETON LOADERS
@@ -37,8 +41,10 @@ function SkeletonCard() {
       <CardContent className="p-0">
         {/* Área de imagen con shimmer */}
         <div className="aspect-square bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 relative overflow-hidden">
-          <div className="absolute inset-0 -translate-x-full animate-shimmer 
-                        bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+          <div
+            className="absolute inset-0 -translate-x-full animate-shimmer 
+                        bg-gradient-to-r from-transparent via-white/60 to-transparent"
+          />
         </div>
         {/* Placeholder de texto */}
         <div className="p-4 space-y-3">
@@ -73,41 +79,155 @@ function SkeletonGrid() {
 
 /**
  * Página de catálogo público de una tienda
- * 
+ *
  * Permite a los clientes:
  * - Ver todos los productos de una tienda
  * - Filtrar por categoría
  * - Buscar productos por texto
  * - Ver detalles de cada producto
  * - Contactar por WhatsApp
- * 
+ *
  * Estados manejados:
  * - **Loading**: Muestra skeletons mientras carga
  * - **Error**: Tienda no encontrada
  * - **Empty**: Tienda sin productos
  * - **Success**: Grid de productos con filtros
- * 
+ *
  * Funcionalidades:
  * - Filtrado client-side por categoría
  * - Búsqueda client-side por nombre/descripción/marca
  * - Contadores dinámicos por categoría
  * - Responsive (sidebar en desktop, horizontal en mobile)
  * - Botón WhatsApp flotante
- * 
+ *
  * @returns Página de catálogo renderizada
- * 
+ *
  * @example
  * // Ruta dinámica: /[tienda]
  * // URL: https://nilhub.xyz/cosmeticos-mary
  */
+/**
+ * Card de producto individual con opción de agregar al carrito
+ */
+function ProductCard({
+  producto,
+  tiendaSlug,
+  tiendaNombre,
+  tiendaWhatsapp,
+}: {
+  producto: Producto;
+  tiendaSlug: string;
+  tiendaNombre: string;
+  tiendaWhatsapp: string;
+}) {
+  const { addItem } = useCart();
+
+  const precio = producto.precio_oferta || producto.precio;
+  const tieneOferta = !!producto.precio_oferta;
+  const imagen = producto.imagenes[0]?.url || "/placeholder-product.png";
+
+  return (
+    <Card className="group overflow-hidden bg-white/60 backdrop-blur-md border-2 border-white/20 hover:border-pink-300/50 hover:shadow-2xl hover:shadow-pink-500/20 transition-all duration-500 hover:scale-[1.02]">
+      <CardContent className="p-0">
+        {/* Imagen del producto */}
+        <Link href={`/${tiendaSlug}/producto/${producto._id}`}>
+          <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-100 to-slate-50">
+            <img
+              src={imagen}
+              alt={producto.nombre}
+              className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
+            />
+
+            {/* Badge de oferta */}
+            {tieneOferta && (
+              <div className="absolute top-3 left-3 z-10">
+                <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white font-bold px-3 py-1 shadow-lg">
+                  ¡OFERTA!
+                </Badge>
+              </div>
+            )}
+
+            {/* Badge de sin stock */}
+            {!producto.hay_stock && (
+              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                <Badge
+                  variant="secondary"
+                  className="text-base font-bold px-4 py-2"
+                >
+                  Agotado
+                </Badge>
+              </div>
+            )}
+          </div>
+        </Link>
+
+        {/* Info del producto */}
+        <div className="p-4 space-y-3">
+          {/* Categoría */}
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-xs font-medium">
+              {producto.categoria}
+            </Badge>
+            {producto.marca && (
+              <span className="text-xs text-slate-500">• {producto.marca}</span>
+            )}
+          </div>
+
+          {/* Nombre */}
+          <Link href={`/${tiendaSlug}/producto/${producto._id}`}>
+            <h3 className="font-bold text-slate-900 line-clamp-2 hover:text-pink-600 transition-colors min-h-[3rem]">
+              {producto.nombre}
+            </h3>
+          </Link>
+
+          {/* Precio */}
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">
+              S/ {precio.toFixed(2)}
+            </span>
+            {tieneOferta && (
+              <span className="text-sm text-slate-400 line-through">
+                S/ {producto.precio.toFixed(2)}
+              </span>
+            )}
+          </div>
+
+          {/* Botón Agregar al Carrito */}
+          <Button
+            onClick={() => addItem(producto)}
+            disabled={!producto.hay_stock}
+            className="w-full"
+            variant="default"
+          >
+            <ShoppingCart className="mr-2 h-4 w-4" />
+            {producto.hay_stock ? "Agregar al Carrito" : "Sin Stock"}
+          </Button>
+
+          {/* Botón WhatsApp */}
+          <WhatsAppButton
+            telefono={tiendaWhatsapp}
+            mensaje={`Hola! Me interesa este producto:\n\n*${
+              producto.nombre
+            }*\nPrecio: S/ ${precio.toFixed(2)}\n\n¿Está disponible?`}
+            variant="inline"
+            size="md"
+            className="w-full"
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function CatalogoPage() {
   const params = useParams();
   const tiendaSlug = params.tienda as string;
+  const { setTiendaSlug } = useCart(); 
 
   // ===================================
   // ESTADOS DE DATOS
   // ===================================
-  
+
   /** Datos de la tienda */
   const [tienda, setTienda] = useState<Tienda | null>(null);
   /** Array de productos de la tienda */
@@ -115,77 +235,60 @@ export default function CatalogoPage() {
   /** Estado de carga inicial */
   const [loading, setLoading] = useState(true);
   /** Mensaje de error si falla la carga */
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   // ===================================
   // ESTADOS DE UI
   // ===================================
-  
+
   /** Categoría actualmente seleccionada */
-  const [categoria, setCategoria] = useState('todas');
+  const [categoria, setCategoria] = useState("todas");
   /** Texto de búsqueda actual */
-  const [busqueda, setBusqueda] = useState('');
+  const [busqueda, setBusqueda] = useState("");
 
   // ===================================
-  // CARGA DE DATOS
-  // ===================================
-  
-  /**
-   * Efecto para cargar datos de tienda y productos
-   * Se ejecuta al montar el componente y cuando cambia el slug
-   */
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      setError('');
+// CARGA DE DATOS
+// ===================================
 
-      try {
-        // 1. Cargar datos de la tienda
-        const tiendaResponse = await api.tiendas.getBySlug(tiendaSlug);
+/**
+ * Efecto para guardar el slug en el contexto del carrito
+ */
+useEffect(() => {
+  setTiendaSlug(tiendaSlug);
+}, [tiendaSlug, setTiendaSlug]);
 
-        if (!tiendaResponse.success || !tiendaResponse.data) {
-          setError('Tienda no encontrada');
-          return;
-        }
+/**
+ * Efecto para cargar datos de tienda y productos desde la API
+ * Se ejecuta cuando cambia el slug
+ */
+useEffect(() => {
+  const cargarDatos = async () => {
+    setLoading(true);
+    setError('');
+    
+    try {
+      // Llamada a la API para obtener tienda y productos
+      const response = await api.tiendas.getProductos(tiendaSlug);
+      
+      setTienda(response.data.tienda);
+      setProductos(response.data.productos);
+    } catch (err: any) {
+      console.error('Error al cargar tienda:', err);
+      setError(err.message || 'Error al cargar la tienda');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        setTienda(tiendaResponse.data);
-
-        // 2. Cargar productos de la tienda
-        const productosResponse = await api.tiendas.getProductos(tiendaSlug);
-
-        if (productosResponse.success) {
-          const data = productosResponse.data;
-
-          // Type guard para manejar diferentes formatos de respuesta
-          if (Array.isArray(data)) {
-            setProductos(data);
-          } else if (data && typeof data === 'object' && 'productos' in data) {
-            const dataWithProductos = data as { productos: Producto[] };
-            setProductos(dataWithProductos.productos || []);
-          } else {
-            console.warn('Formato de respuesta inesperado:', data);
-            setProductos([]);
-          }
-        } else {
-          setProductos([]);
-        }
-
-      } catch (err) {
-        console.error('Error al cargar datos:', err);
-        setError('Error al cargar la tienda. Intenta de nuevo.');
-        setProductos([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [tiendaSlug]);
+  if (tiendaSlug) {
+    cargarDatos();
+  }
+}, [tiendaSlug]);
 
   // ===================================
   // LÓGICA DE FILTRADO
   // ===================================
-  
+
   /**
    * Productos filtrados por categoría y búsqueda
    * Memoizado para evitar recálculos innecesarios
@@ -193,17 +296,19 @@ export default function CatalogoPage() {
   const productosFiltrados = useMemo(() => {
     // Validar que productos sea un array
     if (!Array.isArray(productos)) {
-      console.warn('productos no es un array:', productos);
+      console.warn("productos no es un array:", productos);
       return [];
     }
 
     return productos.filter((producto) => {
       // Filtro por categoría
-      const pasaCategoria = categoria === 'todas' || producto.categoria === categoria;
-      
+      const pasaCategoria =
+        categoria === "todas" || producto.categoria === categoria;
+
       // Filtro por búsqueda (nombre, descripción, marca)
       const terminoBusqueda = busqueda.toLowerCase();
-      const pasaBusqueda = !busqueda ||
+      const pasaBusqueda =
+        !busqueda ||
         producto.nombre.toLowerCase().includes(terminoBusqueda) ||
         producto.descripcion?.toLowerCase().includes(terminoBusqueda) ||
         producto.marca?.toLowerCase().includes(terminoBusqueda);
@@ -223,7 +328,7 @@ export default function CatalogoPage() {
     }
 
     const counts: Record<string, number> = {
-      todas: productos.filter(p => p.activo).length
+      todas: productos.filter((p) => p.activo).length,
     };
 
     productos.forEach((producto) => {
@@ -236,12 +341,12 @@ export default function CatalogoPage() {
   }, [productos]);
 
   /** Mensaje pre-formateado para WhatsApp */
-  const mensajeWhatsApp = tienda ? generarMensajeGeneral(tienda.nombre) : '';
+  const mensajeWhatsApp = tienda ? generarMensajeGeneral(tienda.nombre) : "";
 
   // ===================================
   // ESTADO: LOADING
   // ===================================
-  
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
@@ -274,7 +379,10 @@ export default function CatalogoPage() {
                 <div className="h-14 bg-white/60 backdrop-blur-md border-2 border-white/20 rounded-xl animate-pulse" />
                 <div className="space-y-3">
                   {[...Array(5)].map((_, i) => (
-                    <div key={i} className="h-16 bg-white/60 backdrop-blur-md border-2 border-white/20 rounded-xl animate-pulse" />
+                    <div
+                      key={i}
+                      className="h-16 bg-white/60 backdrop-blur-md border-2 border-white/20 rounded-xl animate-pulse"
+                    />
                   ))}
                 </div>
               </aside>
@@ -292,7 +400,7 @@ export default function CatalogoPage() {
   // ===================================
   // ESTADO: ERROR
   // ===================================
-  
+
   if (error || !tienda) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 flex items-center justify-center p-4">
@@ -311,7 +419,8 @@ export default function CatalogoPage() {
             </h2>
 
             <p className="text-slate-600 leading-relaxed">
-              {error || 'La tienda que buscas no existe o está temporalmente desactivada.'}
+              {error ||
+                "La tienda que buscas no existe o está temporalmente desactivada."}
             </p>
 
             <Link
@@ -329,10 +438,9 @@ export default function CatalogoPage() {
   // ===================================
   // RENDER: CONTENIDO PRINCIPAL
   // ===================================
-  
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50">
-      
       {/* Background animado global */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 -left-4 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob" />
@@ -341,26 +449,20 @@ export default function CatalogoPage() {
       </div>
 
       <div className="relative">
-        
         {/* ===================================
             HEADER DE LA TIENDA
             =================================== */}
-        <TiendaHeader
-          tienda={tienda}
-          showBanner={true}
-        />
+        <TiendaHeader tienda={tienda} showBanner={true} />
 
         {/* ===================================
             LAYOUT PRINCIPAL
             =================================== */}
         <div className="container mx-auto px-4 py-8">
           <div className="grid lg:grid-cols-[320px_1fr] gap-8 max-w-7xl mx-auto">
-
             {/* ===================================
                 SIDEBAR (Desktop)
                 =================================== */}
             <aside className="lg:sticky lg:top-8 lg:h-fit space-y-6">
-              
               {/* Barra de búsqueda */}
               <div className="animate-in fade-in slide-in-from-left duration-500">
                 <SearchBar
@@ -398,7 +500,6 @@ export default function CatalogoPage() {
                 CONTENIDO PRINCIPAL
                 =================================== */}
             <main className="space-y-6">
-              
               {/* Filtros horizontales - Solo mobile */}
               <div className="lg:hidden animate-in fade-in slide-in-from-bottom duration-500">
                 <CategoryFilter
@@ -412,19 +513,30 @@ export default function CatalogoPage() {
               {/* Barra de información de resultados */}
               <div className="flex items-center justify-between gap-4 animate-in fade-in duration-700">
                 <div className="flex-1">
-                  {busqueda || categoria !== 'todas' ? (
+                  {busqueda || categoria !== "todas" ? (
                     <Alert className="bg-blue-50 border-blue-200 py-2">
                       <AlertCircle className="h-4 w-4 text-blue-600" />
                       <AlertDescription className="text-blue-800 text-sm">
                         {productosFiltrados.length === 0
-                          ? `Sin resultados ${busqueda ? `para "${busqueda}"` : 'en esta categoría'}`
-                          : `${productosFiltrados.length} producto${productosFiltrados.length === 1 ? '' : 's'}`
-                        }
+                          ? `Sin resultados ${
+                              busqueda
+                                ? `para "${busqueda}"`
+                                : "en esta categoría"
+                            }`
+                          : `${productosFiltrados.length} producto${
+                              productosFiltrados.length === 1 ? "" : "s"
+                            }`}
                       </AlertDescription>
                     </Alert>
                   ) : (
-                    <Badge variant="secondary" className="text-sm font-medium px-4 py-2">
-                      {Array.isArray(productos) ? productos.filter(p => p.activo).length : 0} productos disponibles
+                    <Badge
+                      variant="secondary"
+                      className="text-sm font-medium px-4 py-2"
+                    >
+                      {Array.isArray(productos)
+                        ? productos.filter((p) => p.activo).length
+                        : 0}{" "}
+                      productos disponibles
                     </Badge>
                   )}
                 </div>
@@ -433,19 +545,16 @@ export default function CatalogoPage() {
               {/* ===================================
                   GRID DE PRODUCTOS
                   =================================== */}
-              <div className="animate-in fade-in slide-in-from-bottom duration-700 delay-200">
-                <ProductGrid
-                  productos={productosFiltrados}
-                  tiendaSlug={tiendaSlug}
-                  showStats={false}
-                  emptyMessage={
-                    busqueda
-                      ? `No se encontraron productos para "${busqueda}"`
-                      : categoria === 'todas'
-                        ? "Esta tienda aún no tiene productos"
-                        : "No hay productos en esta categoría"
-                  }
-                />
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {productosFiltrados.map((producto) => (
+                  <ProductCard
+                    key={producto._id}
+                    producto={producto}
+                    tiendaSlug={tiendaSlug}
+                    tiendaNombre={tienda.nombre}
+                    tiendaWhatsapp={tienda.whatsapp}
+                  />
+                ))}
               </div>
 
               {/* ===================================
@@ -465,7 +574,8 @@ export default function CatalogoPage() {
                       Catálogo en construcción
                     </h3>
                     <p className="text-slate-500 max-w-md mx-auto">
-                      Esta tienda está preparando sus productos. ¡Vuelve pronto para ver las novedades!
+                      Esta tienda está preparando sus productos. ¡Vuelve pronto
+                      para ver las novedades!
                     </p>
                   </CardContent>
                 </Card>

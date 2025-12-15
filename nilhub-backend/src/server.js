@@ -189,6 +189,7 @@ const tiendasRoutes = require('./routes/tiendas');
 const uploadRoutes = require('./routes/upload');
 const passwordResetRoutes = require('./routes/passwordReset');
 const adminRoutes = require('./routes/admin');
+const pedidosRoutes = require('./routes/pedidos');
 
 /**
  * Ruta raíz - Información de la API
@@ -279,6 +280,7 @@ app.use('/api/productos', productosRoutes);
 app.use('/api/tiendas', tiendasRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/pedidos', pedidosRoutes);
 
 // ===================================
 // MANEJO DE ERRORES
@@ -355,7 +357,23 @@ const server = app.listen(PORT, () => {
   console.log(`   POST   /api/upload/imagenes               → Subir múltiples (🔒)`);
   console.log(`   DELETE /api/upload/:cloudinary_id         → Eliminar imagen (🔒)`);
   console.log('');
-  console.log('🔒 = Requiere autenticación (JWT)');
+console.log('   📸 UPLOAD:');
+console.log(`   POST   /api/upload/imagen                 → Subir imagen (🔒)`);
+console.log(`   POST   /api/upload/imagenes               → Subir múltiples (🔒)`);
+console.log(`   DELETE /api/upload/:cloudinary_id         → Eliminar imagen (🔒)`);
+console.log('');
+console.log('   🛒 PEDIDOS:');
+console.log(`   POST   /api/pedidos                          → Crear pedido`);
+console.log(`   GET    /api/pedidos/:id                      → Obtener pedido`);
+console.log(`   POST   /api/pedidos/:id/subir-comprobante    → Subir comprobante`);
+console.log(`   GET    /api/pedidos/tienda/mis-pedidos       → Mis pedidos (🔒)`);
+console.log(`   GET    /api/pedidos/tienda/estadisticas      → Estadísticas (🔒)`);
+console.log(`   PUT    /api/pedidos/:id/confirmar-pago       → Confirmar pago (🔒)`);
+console.log(`   PUT    /api/pedidos/:id/rechazar-pago        → Rechazar pago (🔒)`);
+console.log(`   PUT    /api/pedidos/:id/estado               → Actualizar estado (🔒)`);
+console.log('');
+// ← HASTA AQUÍ ↑
+console.log('🔒 = Requiere autenticación (JWT)');
   console.log('');
   console.log('Presiona Ctrl+C para detener el servidor');
   console.log('');
